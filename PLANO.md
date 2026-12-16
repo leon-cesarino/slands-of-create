@@ -13,8 +13,8 @@ Mod id: `islands_of_create`
 | 1 | Esqueleto do projeto | Gradle, `neoforge.mods.toml`, classe principal, registros vazios |
 | 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
 | 3 | Grade de ilhas | `Island` e `IslandGrid` puros e determinísticos, com testes JUnit |
-| 4 | Biome source | Biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
-| 5 | Chunk generator | Máscara de altura por coluna, pedra/terra/grama, cones, cavernas, minérios |
+| 4 | Biome source | `IslandBiomeSource`: biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
+| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; máscara de altura por coluna, pedra/terra/grama, cones, cavernas, minérios |
 | 6 | Tipos de mundo | Ativação em "Padrão", "Amplificado" e "Biomas Grandes" |
 | 7 | Estruturas | Só sobre ilhas; vilas no centro das ilhas grandes |
 | 8 | Compatibilidade e desempenho | Create Aeronautics / Sable, cache por região |
@@ -70,6 +70,22 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
 6. Hash SplitMix64 de (seed + seed offset, célula, sal): sem estado mutável, mesma
    ilha em qualquer ordem de chamada e thread. Um teste com valores fixos avisa se
    o algoritmo mudar.
+
+7. **Seed da grade (Parte 4).** O `BiomeSource` recebe só um `Climate.Sampler`, nunca
+   a seed. A grade usa uma impressão digital (hash de valores de clima em 8 pontos
+   fixos), igual para biome source, gerador e estruturas, e determinística a partir
+   da seed. `IslandGrids.forSampler` entrega a mesma grade a todos.
+8. **O chunk generator precisa estender `NoiseBasedChunkGenerator`.** Pelo que sei do
+   `ChunkMap`, o servidor só monta ruídos de clima reais para esse tipo; para
+   qualquer outro gerador usa um sampler zerado, e a impressão digital deixaria de
+   depender da seed. Por isso a Parte 5 sobrescreve a geração de terreno, mas herda
+   da classe de ruído. (A confirmar no primeiro teste em jogo.)
+9. Biomas de terra são "slots" (`LandBiome`) mapeados a biomas reais pelo JSON do
+   tipo de mundo, então um datapack pode trocá-los, inclusive por biomas de outros mods.
+10. Os presets "Padrão", "Amplificado" e "Biomas Grandes" são sobrescritos na Parte 6
+    (`worldgen/world_preset/normal|amplified|large_biomes.json`), cada um com as
+    configurações de ruído do próprio tipo. "Biomas Grandes" aumenta de fato a escala
+    dos biomas; "Amplificado" não tem como alterar o relevo, porque o relevo é nosso.
 
 ## Riscos
 

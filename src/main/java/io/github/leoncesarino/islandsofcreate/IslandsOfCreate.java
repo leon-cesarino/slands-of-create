@@ -2,6 +2,7 @@ package io.github.leoncesarino.islandsofcreate;
 
 import com.mojang.logging.LogUtils;
 import io.github.leoncesarino.islandsofcreate.config.IslandsConfig;
+import io.github.leoncesarino.islandsofcreate.registry.ModBiomeSources;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -11,7 +12,7 @@ import org.slf4j.Logger;
 /**
  * Ponto de entrada do mod.
  *
- * <p>Os registros do chunk generator e do biome source entram nas Partes 4 e 5.
+ * <p>O registro do chunk generator entra na Parte 5.
  */
 @Mod(IslandsOfCreate.MOD_ID)
 public class IslandsOfCreate {
@@ -22,6 +23,7 @@ public class IslandsOfCreate {
         modContainer.registerConfig(ModConfig.Type.COMMON, IslandsConfig.SPEC);
         modEventBus.addListener(IslandsConfig::onLoading);
         modEventBus.addListener(IslandsConfig::onReloading);
+        ModBiomeSources.BIOME_SOURCES.register(modEventBus);
         LOGGER.info("Islands of Create carregado");
     }
 }
