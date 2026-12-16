@@ -53,6 +53,12 @@ public final class IslandSettings {
     public static final int WORLD_MAX_Y = 320;
     /** Margem de segurança, em blocos, aplicada aos dois limites de distância. */
     public static final int SAFETY_MARGIN = 20;
+    /** Altura do topo da ilha inicial (no centro). */
+    public static final int SPAWN_TOP_Y = 20;
+    /** Espessura da ilha inicial; maior que a de qualquer outra ilha. */
+    public static final int SPAWN_THICKNESS = 55;
+    /** Ilhas com raio menor que isto não recebem vila (não cabe uma vila inteira). */
+    public static final int VILLAGE_MIN_RADIUS = 100;
 
     public static final IslandSettings DEFAULTS =
             create(650, 2000, 60, 200, 20, 45, -50, 20, 150, 8, 125, 0.5, 0L);

@@ -12,7 +12,7 @@ Mod id: `islands_of_create`
 | 0 | Repositório e base | `PLANO.md`, `.gitignore`, `LICENSE`, `README.md` inicial |
 | 1 | Esqueleto do projeto | Gradle, `neoforge.mods.toml`, classe principal, registros vazios |
 | 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
-| 3 | Grade de ilhas | `IslandGrid` puro e determinístico, com testes JUnit |
+| 3 | Grade de ilhas | `Island` e `IslandGrid` puros e determinísticos, com testes JUnit |
 | 4 | Biome source | Biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
 | 5 | Chunk generator | Máscara de altura por coluna, pedra/terra/grama, cones, cavernas, minérios |
 | 6 | Tipos de mundo | Ativação em "Padrão", "Amplificado" e "Biomas Grandes" |
@@ -63,6 +63,13 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
 1. Estruturas por tag de bioma: `the_void` fora das tags impede estruturas no vazio.
 2. Vilas com `StructurePlacement` próprio, no centro de ilhas grandes.
 3. Uma ilha por célula, para garantir o limite máximo de distância.
+4. A altura da camada (-50, 20, 150) é o meio vertical da ilha. Assim a camada
+   baixa, com espessura de até 45, passa do fundo do mundo e é cortada, como pedido.
+5. A ilha inicial não recebe vila (o spawn fica no centro dela). Vilas só em
+   ilhas com raio de pelo menos 100 blocos.
+6. Hash SplitMix64 de (seed + seed offset, célula, sal): sem estado mutável, mesma
+   ilha em qualquer ordem de chamada e thread. Um teste com valores fixos avisa se
+   o algoritmo mudar.
 
 ## Riscos
 
