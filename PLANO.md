@@ -11,7 +11,7 @@ Mod id: `islands_of_create`
 |---|-------|---------|
 | 0 | Repositório e base | `PLANO.md`, `.gitignore`, `LICENSE`, `README.md` inicial |
 | 1 | Esqueleto do projeto | Gradle, `neoforge.mods.toml`, classe principal, registros vazios |
-| 2 | Configuração (TOML) | `ModConfigSpec` com validação cruzada |
+| 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
 | 3 | Grade de ilhas | `IslandGrid` puro e determinístico, com testes JUnit |
 | 4 | Biome source | Biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
 | 5 | Chunk generator | Máscara de altura por coluna, pedra/terra/grama, cones, cavernas, minérios |
@@ -22,20 +22,41 @@ Mod id: `islands_of_create`
 
 ## Espaçamento entre ilhas
 
-Grade de células de `C = 1600` blocos, com jitter de `J = 500` (±250) na
-posição do centro de cada ilha. Exatamente uma ilha por célula.
+Grade de células de lado `C`. O centro de cada ilha é deslocado de `[-h, h]` em
+x e em z em relação ao centro da célula. Exatamente uma ilha por célula. Para
+duas células vizinhas na ortogonal, a diferença dos deslocamentos fica em
+`[-J, J]`, com `J = 2h`:
 
-- Mínimo: `C - J - (r1 + r2) = 1100 - 400 = 700 >= 650`
-- Máximo: `C + J - (r1 + r2) = 2100 - 120 = 1980 <= 2000`
-- Ilha inicial (centro fixo em 0,0, raio 125): mínimo `1350 - 125 - 200 = 1025`,
-  máximo `1850 - 125 - 60 = 1665`
+- `dx` entre centros fica em `[C - J, C + J]` e `dz` em `[-J, J]`
+- distância mínima entre centros: `C - J`
+- distância máxima entre centros: `sqrt((C + J)^2 + J^2)` (o deslocamento
+  perpendicular conta, por isso não basta `C + J`)
+
+Com raios em `[rMin, rMax]` e margem de segurança `m = 20`, definimos
+`a = minGap + 2*rMax + m` e `b = maxGap + 2*rMin - m`. Escolhe-se `C = a + J`
+e o maior `J` par com `(a + 2J)^2 + J^2 <= b^2`. Existe solução se `b >= a`.
+
+Com os valores padrão (650 a 2000, raios 60 a 200): `a = 1070`, `b = 2100`,
+`C = 1556`, `h = 243` (`J = 486`).
+
+- Mínimo borda a borda: `1556 - 486 - 400 = 670 >= 650`
+- Máximo borda a borda: `sqrt(2042^2 + 486^2) - 120 = 1979 <= 2000`
+- Ilha inicial (centro fixo em 0,0, raio 125, sem jitter): mínimo
+  `(1556 - 243) - 125 - 200 = 988`, máximo
+  `sqrt(1799^2 + 243^2) - 125 - 60 = 1630`
 - Diagonais ficam mais afastadas que as ortogonais, então só as vizinhas
   ortogonais precisam respeitar o limite máximo.
 - A distância é calculada no plano horizontal (conservador em relação às
   camadas de altura).
+- A forma de cada ilha nunca pode passar do raio nominal na horizontal; a
+  margem `m` cobre apenas imprecisões de arredondamento.
 
-A configuração deriva `C` e `J` das distâncias mínima e máxima e recusa
-combinações que violem essas garantias.
+A configuração deriva `C` e `h` das distâncias mínima e máxima e recusa
+combinações que violem essas garantias (`IslandSettings`, com testes).
+
+> Correção: a primeira versão deste plano usava `C = 1600` e `J = 500` com
+> `C + J` como distância máxima, ignorando o deslocamento perpendicular. No
+> pior caso isso dava cerca de 2038 blocos entre bordas, acima do limite.
 
 ## Decisões de design
 

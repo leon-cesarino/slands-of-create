@@ -9,6 +9,7 @@ group = mod_group_id
 
 repositories {
     mavenLocal()
+    mavenCentral()
 }
 
 base {
@@ -59,6 +60,15 @@ sourceSets.main.resources {
 dependencies {
     // Dependências opcionais (Create, Create Aeronautics, Sable) serão tratadas
     // na etapa de compatibilidade. O mod não depende delas em tempo de compilação.
+
+    // Testes unitários de lógica pura (sem Minecraft): grade de ilhas e configuração.
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
 }
 
 // Preenche ${...} no neoforge.mods.toml a partir do gradle.properties
