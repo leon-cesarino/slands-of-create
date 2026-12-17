@@ -75,6 +75,21 @@ public final class IslandShape {
         return !isCave(island, x, y, z);
     }
 
+    /**
+     * y do primeiro bloco livre acima do topo da coluna (x, z), que é o valor que
+     * um heightmap usa. Se a coluna está vazia, devolve {@code worldMinY}.
+     */
+    public static int surfaceHeight(Island island, int x, int z, int worldMinY) {
+        if (!island.contains(x, z)) {
+            return worldMinY;
+        }
+        int top = topY(island, x, z);
+        if (!isSolid(island, x, top, z)) {
+            return worldMinY;
+        }
+        return top + 1;
+    }
+
     /** Se (x, y, z) é uma caverna escavada dentro da ilha. Só olha para blocos já dentro dela. */
     public static boolean isCave(Island island, int x, int y, int z) {
         int bottom = bottomY(island, x, z);

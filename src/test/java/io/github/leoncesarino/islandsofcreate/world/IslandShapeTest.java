@@ -154,6 +154,23 @@ class IslandShapeTest {
     }
 
     @Test
+    void surfaceHeightIsTheFirstFreeBlockAboveTheTop() {
+        Island island = sampleIsland(21L, 120, 40);
+        int worldMin = -64;
+        for (int x = -100; x <= 100; x += 5) {
+            for (int z = -100; z <= 100; z += 5) {
+                int height = IslandShape.surfaceHeight(island, x, z, worldMin);
+                if (island.contains(x, z) && IslandShape.isSolid(island, x, IslandShape.topY(island, x, z), z)) {
+                    assertEquals(IslandShape.topY(island, x, z) + 1, height);
+                    assertFalse(IslandShape.isSolid(island, x, height, z));
+                } else {
+                    assertEquals(worldMin, height, "coluna vazia em " + x + "," + z);
+                }
+            }
+        }
+    }
+
+    @Test
     void worksWithRealGridIslands() {
         IslandGrid grid = new IslandGrid(31L, IslandSettings.DEFAULTS);
         Island spawn = grid.islandInCell(0, 0);

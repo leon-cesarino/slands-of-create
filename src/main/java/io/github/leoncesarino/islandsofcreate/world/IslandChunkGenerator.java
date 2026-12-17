@@ -2,24 +2,31 @@ package io.github.leoncesarino.islandsofcreate.world;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.blending.Blender;
 
 /**
  * Gerador de chunks das ilhas.
@@ -85,6 +92,81 @@ public class IslandChunkGenerator extends NoiseBasedChunkGenerator {
             }
         }
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /**
+     * Features vanilla do bioma (lagos, fontes, etc.) podem pôr água, lava ou
+     * bedrock. Depois da decoração, troca esses blocos por ar. Só mexe nas seções
+     * que têm fluido ou bedrock (checagem pela paleta, que é rápida), então em
+     * geral não custa nada.
+     */
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        super.applyBiomeDecoration(level, chunk, structureManager);
+        removeFluidsAndBedrock(chunk);
+    }
+
+    private static void removeFluidsAndBedrock(ChunkAccess chunk) {
+        LevelChunkSection[] sections = chunk.getSections();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int baseX = chunk.getPos().getMinBlockX();
+        int baseZ = chunk.getPos().getMinBlockZ();
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        for (int i = 0; i < sections.length; i++) {
+            LevelChunkSection section = sections[i];
+            if (section.hasOnlyAir() || !section.maybeHas(IslandChunkGenerator::isFluidOrBedrock)) {
+                continue;
+            }
+            int sectionY = chunk.getSectionYFromSectionIndex(i);
+            int baseY = SectionPos.sectionToBlockCoord(sectionY);
+            for (int lx = 0; lx < 16; lx++) {
+                for (int ly = 0; ly < 16; ly++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        BlockState state = section.getBlockState(lx, ly, lz);
+                        if (isFluidOrBedrock(state)) {
+                            chunk.setBlockState(cursor.set(baseX + lx, baseY + ly, baseZ + lz), air, false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isFluidOrBedrock(BlockState state) {
+        return !state.getFluidState().isEmpty() || state.is(Blocks.BEDROCK);
+    }
+
+    /** Altura do heightmap: topo da ilha + 1, ou o fundo do mundo onde não há ilha. */
+    @Override
+    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
+        IslandGrid grid = IslandGrids.forSampler(random.sampler());
+        Island island = grid.islandAt(x, z);
+        if (island == null) {
+            return level.getMinBuildHeight();
+        }
+        return IslandShape.surfaceHeight(island, x, z, level.getMinBuildHeight());
+    }
+
+    /** Coluna de blocos para jigsaw e outras consultas de terreno: pedra dentro da ilha, ar fora. */
+    @Override
+    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
+        int minY = level.getMinBuildHeight();
+        int height = level.getHeight();
+        BlockState[] column = new BlockState[height];
+        Arrays.fill(column, Blocks.AIR.defaultBlockState());
+
+        IslandGrid grid = IslandGrids.forSampler(random.sampler());
+        Island island = grid.islandAt(x, z);
+        if (island != null) {
+            BlockState stone = Blocks.STONE.defaultBlockState();
+            for (int y = minY; y < minY + height; y++) {
+                if (IslandShape.isSolid(island, x, y, z)) {
+                    column[y - minY] = stone;
+                }
+            }
+        }
+        return new NoiseColumn(minY, column);
     }
 
     /** Sem carvers vanilla: as cavernas já vêm do {@link IslandShape}. */
