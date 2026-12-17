@@ -93,10 +93,79 @@ public class IslandChunkGenerator extends NoiseBasedChunkGenerator {
                              StructureManager structureManager, ChunkAccess chunk, GenerationStep.Carving step) {
     }
 
-    /** Superfície vazia nesta etapa (a etapa 3 põe grama e terra). */
+    /**
+     * Põe a camada de superfície (grama, neve ou areia) e a terra logo abaixo, nas
+     * colunas de ilha. O resto do miolo continua pedra, e os minérios vêm das
+     * features vanilla do bioma, que só trocam pedra.
+     */
     @Override
     public void buildSurface(WorldGenRegion level, StructureManager structureManager, RandomState random,
                              ChunkAccess chunk) {
+        IslandGrid grid = IslandGrids.forSampler(random.sampler());
+        ChunkPos pos = chunk.getPos();
+        int minX = pos.getMinBlockX();
+        int minZ = pos.getMinBlockZ();
+        int maxX = minX + 15;
+        int maxZ = minZ + 15;
+
+        List<Island> islands = grid.islandsNear(minX, minZ, maxX, maxZ);
+        if (islands.isEmpty()) {
+            return;
+        }
+
+        int worldMinY = chunk.getMinBuildHeight();
+        int worldMaxY = chunk.getMaxBuildHeight() - 1;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                Island island = islandContaining(islands, x, z);
+                if (island == null) {
+                    continue;
+                }
+                int top = Math.min(IslandShape.topY(island, x, z), worldMaxY);
+                if (!IslandShape.isSolid(island, x, top, z)) {
+                    continue;
+                }
+                SurfaceMaterial material = materialAt(random, x, top, z);
+                for (int depth = 0; depth < SurfaceMaterial.TOP_DEPTH; depth++) {
+                    int y = top - depth;
+                    if (y < worldMinY || !IslandShape.isSolid(island, x, y, z)) {
+                        break;
+                    }
+                    BlockState state = depth == 0
+                            ? topBlock(material)
+                            : subBlock(material);
+                    chunk.setBlockState(cursor.set(x, y, z), state, false);
+                }
+            }
+        }
+    }
+
+    /** Material da superfície da coluna, pelo bioma de terra do clima naquele ponto. */
+    private SurfaceMaterial materialAt(RandomState random, int x, int y, int z) {
+        if (getBiomeSource() instanceof IslandBiomeSource source) {
+            LandBiome biome = source.landBiomeAtQuart(random.sampler(), x >> 2, y >> 2, z >> 2);
+            if (biome != null) {
+                return SurfaceMaterial.forBiome(biome);
+            }
+        }
+        return SurfaceMaterial.GRASS;
+    }
+
+    private static BlockState topBlock(SurfaceMaterial material) {
+        return switch (material) {
+            case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
+            case SNOW -> Blocks.SNOW_BLOCK.defaultBlockState();
+            case SAND -> Blocks.SAND.defaultBlockState();
+        };
+    }
+
+    private static BlockState subBlock(SurfaceMaterial material) {
+        return switch (material) {
+            case GRASS, SNOW -> Blocks.DIRT.defaultBlockState();
+            case SAND -> Blocks.SAND.defaultBlockState();
+        };
     }
 
     private static Island islandContaining(List<Island> islands, int x, int z) {

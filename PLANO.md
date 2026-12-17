@@ -14,7 +14,7 @@ Mod id: `islands_of_create`
 | 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
 | 3 | Grade de ilhas | `Island` e `IslandGrid` puros e determinísticos, com testes JUnit |
 | 4 | Biome source | `IslandBiomeSource`: biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
-| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; relevo via `IslandShape`; superfície, minérios. Etapas: 1 relevo (feita), 2 esqueleto/pedra (esta), 3 superfície e minérios, 4 vazio e alturas, 5 spawn e entrega |
+| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; relevo via `IslandShape`; superfície, minérios. Etapas: 1 relevo (feita), 2 esqueleto/pedra (feita), 3 superfície (esta), 4 vazio e alturas, 5 spawn e entrega |
 | 6 | Tipos de mundo | Ativação em "Padrão", "Amplificado" e "Biomas Grandes" |
 | 7 | Estruturas | Só sobre ilhas; vilas no centro das ilhas grandes |
 | 8 | Compatibilidade e desempenho | Create Aeronautics / Sable, cache por região |
@@ -86,6 +86,10 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
     (`worldgen/world_preset/normal|amplified|large_biomes.json`), cada um com as
     configurações de ruído do próprio tipo. "Biomas Grandes" aumenta de fato a escala
     dos biomas; "Amplificado" não tem como alterar o relevo, porque o relevo é nosso.
+
+11. Minérios vêm das features vanilla do bioma (que só substituem pedra), então
+    ficam dentro das ilhas sem código novo. Mas as features do bioma também podem
+    gerar lagos e água: isso é resolvido na etapa 4 (vazio e alturas).
 
 ## Riscos
 
