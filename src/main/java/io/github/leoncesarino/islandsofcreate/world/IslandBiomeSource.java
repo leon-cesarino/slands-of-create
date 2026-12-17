@@ -33,16 +33,23 @@ public class IslandBiomeSource extends BiomeSource {
     public static final MapCodec<IslandBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Biome.CODEC.fieldOf("void_biome").forGetter(source -> source.voidBiome),
             Codec.unboundedMap(Codec.STRING, Biome.CODEC).fieldOf("land_biomes")
-                    .forGetter(source -> source.configuredBiomes)
+                    .forGetter(source -> source.configuredBiomes),
+            Codec.DOUBLE.optionalFieldOf("biome_scale", 1.0).forGetter(source -> source.biomeScale)
     ).apply(instance, IslandBiomeSource::new));
 
     private final Holder<Biome> voidBiome;
     private final Map<String, Holder<Biome>> configuredBiomes;
+    /** Escala dos biomas de terra: 1.0 é o normal, 4.0 deixa os biomas uns 4 vezes maiores. */
+    private final double biomeScale;
     private final EnumMap<LandBiome, Holder<Biome>> landBiomes = new EnumMap<>(LandBiome.class);
 
-    public IslandBiomeSource(Holder<Biome> voidBiome, Map<String, Holder<Biome>> configuredBiomes) {
+    public IslandBiomeSource(Holder<Biome> voidBiome, Map<String, Holder<Biome>> configuredBiomes, double biomeScale) {
+        if (!(biomeScale >= 1.0 && biomeScale <= 16.0)) {
+            throw new IllegalArgumentException("biome_scale deve estar entre 1 e 16: " + biomeScale);
+        }
         this.voidBiome = voidBiome;
         this.configuredBiomes = Map.copyOf(configuredBiomes);
+        this.biomeScale = biomeScale;
 
         Holder<Biome> fallback = this.configuredBiomes.get(LandBiome.PLAINS.slot());
         if (fallback == null) {
@@ -80,7 +87,10 @@ public class IslandBiomeSource extends BiomeSource {
         if (grid.islandAt((quartX << 2) + 2, (quartZ << 2) + 2) == null) {
             return null;
         }
-        Climate.TargetPoint point = sampler.sample(quartX, quartY, quartZ);
+        // Amostra o clima em uma escala menor quando biome_scale > 1: os biomas ficam maiores.
+        int sampleX = (int) Math.floor(quartX / biomeScale);
+        int sampleZ = (int) Math.floor(quartZ / biomeScale);
+        Climate.TargetPoint point = sampler.sample(sampleX, quartY, sampleZ);
         return LandBiome.select(
                 Climate.unquantizeCoord(point.temperature()),
                 Climate.unquantizeCoord(point.humidity()));

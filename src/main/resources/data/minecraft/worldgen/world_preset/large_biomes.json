@@ -1,0 +1,50 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "islands_of_create:islands",
+        "biome_source": {
+          "type": "islands_of_create:islands",
+          "void_biome": "minecraft:the_void",
+          "land_biomes": {
+            "snowy_plains": "minecraft:snowy_plains",
+            "snowy_taiga": "minecraft:snowy_taiga",
+            "taiga": "minecraft:taiga",
+            "plains": "minecraft:plains",
+            "forest": "minecraft:forest",
+            "flower_forest": "minecraft:flower_forest",
+            "birch_forest": "minecraft:birch_forest",
+            "dark_forest": "minecraft:dark_forest",
+            "savanna": "minecraft:savanna",
+            "jungle": "minecraft:jungle",
+            "desert": "minecraft:desert"
+          },
+          "biome_scale": 4.0
+        },
+        "settings": "minecraft:overworld"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "minecraft:nether",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        }
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "minecraft:end",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        }
+      }
+    }
+  }
+}

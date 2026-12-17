@@ -97,6 +97,14 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
     bioma do Minecraft, que pode não cair na ilha inicial; verificar no jogo e, se
     preciso, tratar `LevelEvent.CreateSpawnPosition`.
 
+13. Presets (Parte 6): `data/minecraft/worldgen/world_preset/normal.json`,
+    `amplified.json` e `large_biomes.json`. Padrão usa as configurações do
+    overworld; Biomas Grandes usa `biome_scale: 4.0`, que amostra o clima em escala
+    4 vezes menor; Amplificado usa as configurações amplified, mas o relevo é
+    nosso, então ele não muda a altura das ilhas (limitação conhecida). Nether e
+    End vêm do vanilla. Sobrescrever os presets vanilla depende de o NeoForge
+    carregar os JSON do mod por cima dos do vanilla: confirmar no jogo.
+
 ## Riscos
 
 - Compilar neste ambiente pode não ser possível (rede restrita).
