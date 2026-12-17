@@ -17,8 +17,10 @@ package io.github.leoncesarino.islandsofcreate.world;
 public final class IslandShape {
     /** Quanto a base sobe até a borda, como fração da espessura. */
     private static final double BASE_RISE = 0.9;
-    /** Expoente do cone: maior vale = base mais "pontuda" no centro. */
-    private static final double CONE_EXPONENT = 1.5;
+    /** Fração do contorno a partir da qual a base começa a subir (o miolo fica cheio até aí). */
+    private static final double CONE_START = 0.5;
+    /** Expoente do cone: maior vale = base mais "pontuda" perto da borda. */
+    private static final double CONE_EXPONENT = 2.0;
     /** Início da zona de penhasco, como fração do raio. */
     private static final double EDGE_START = 0.75;
     /** Queda extra do topo na borda, além da amplitude das colinas. */
@@ -57,8 +59,10 @@ public final class IslandShape {
     /** y da base sólida da coluna (x, z): cone que sobe até a borda, com contorno irregular. */
     public static int bottomY(Island island, int x, int z) {
         double n = island.normalizedDistance(x, z);
-        double rise = BASE_RISE * island.thickness() * Math.pow(n, CONE_EXPONENT);
-        double irregular = noise2(island.shapeSeed() ^ SALT_BASE, x / 11.0, z / 11.0) * 3.0 * n;
+        // Miolo quase cheio: a base só começa a subir depois de CONE_START do contorno.
+        double t = Math.max(0.0, Math.min(1.0, (n - CONE_START) / (1.0 - CONE_START)));
+        double rise = BASE_RISE * island.thickness() * Math.pow(t, CONE_EXPONENT);
+        double irregular = noise2(island.shapeSeed() ^ SALT_BASE, x / 11.0, z / 11.0) * 3.0 * t;
         return island.bottomY() + (int) Math.round(rise + irregular);
     }
 
