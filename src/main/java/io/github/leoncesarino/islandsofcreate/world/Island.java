@@ -3,24 +3,23 @@ package io.github.leoncesarino.islandsofcreate.world;
 /**
  * Descrição imutável de uma ilha. Java puro, sem dependência do Minecraft.
  *
- * <p>A forma exata (colinas, penhascos, cone, cavernas) é decidida pelo chunk
- * generator, a partir destes parâmetros e da {@link #shapeSeed()}. A regra é que
- * a forma nunca passa do {@link #radius()} na horizontal, pois o espaçamento
- * entre ilhas é garantido com base nesse raio.
+ * <p>O {@link #radius()} é o raio máximo (círculo que contém a ilha inteira). O
+ * contorno real é irregular e fica entre {@link IslandOutline#MIN_FACTOR} e 1 desse
+ * raio, conforme a direção. A grade de espaçamento usa o raio máximo para o limite
+ * mínimo e {@code MIN_FACTOR * radius} para o limite máximo.
  *
- * @param cellX      índice da célula da grade em x
- * @param cellZ      índice da célula da grade em z
- * @param centerX    x do centro da ilha
- * @param centerZ    z do centro da ilha
- * @param radius     raio máximo na horizontal, em blocos
- * @param thickness  espessura no centro, em blocos ({@code topY - bottomY})
+ * @param cellX      índice da célula da grade no eixo girado da grade
+ * @param cellZ      índice da célula da grade no outro eixo
+ * @param centerX    x do centro da ilha (mundo)
+ * @param centerZ    z do centro da ilha (mundo)
+ * @param radius     raio máximo (contorno nunca passa dele), em blocos
+ * @param thickness  espessura no centro, em blocos
  * @param topY       y do topo no centro
- * @param bottomY    y da base (ponta do cone) no centro; pode ser menor que -64,
- *                   e nesse caso a ilha é cortada no fundo do mundo
+ * @param bottomY    y da base (ponta do cone) no centro
  * @param layer      0, 1 ou 2 para as camadas baixa, média e alta; {@link #SPAWN_LAYER} na inicial
  * @param spawn      se é a ilha inicial
  * @param hasVillage se o centro da ilha deve receber uma vila
- * @param shapeSeed  seed própria da ilha para o relevo
+ * @param shapeSeed  seed própria da ilha para o relevo e o contorno
  */
 public record Island(
         int cellX, int cellZ,
@@ -41,17 +40,25 @@ public record Island(
         return dx * dx + dz * dz;
     }
 
-    /** Se a coluna (x, z) está dentro do círculo de raio {@link #radius()}. */
+    /** Raio real do contorno na direção da coluna (x, z), em blocos. */
+    public double outlineRadiusAt(int x, int z) {
+        return radius * IslandOutline.factor(shapeSeed, x - centerX, z - centerZ);
+    }
+
+    /** Se a coluna (x, z) está dentro do contorno irregular da ilha. */
     public boolean contains(int x, int z) {
-        return distanceSqTo(x, z) <= (long) radius * radius;
+        return normalizedDistance(x, z) <= 1.0;
     }
 
-    /** Distância ao centro dividida pelo raio: 0 no centro, 1 na borda. */
+    /**
+     * Distância ao centro dividida pelo raio do contorno nessa direção: 0 no centro,
+     * 1 na borda real da ilha. Passa de 1 fora dela.
+     */
     public double normalizedDistance(int x, int z) {
-        return Math.sqrt((double) distanceSqTo(x, z)) / radius;
+        return Math.sqrt((double) distanceSqTo(x, z)) / outlineRadiusAt(x, z);
     }
 
-    /** Se o círculo da ilha intersecta o retângulo [minX..maxX] x [minZ..maxZ] (inclusivo). */
+    /** Se o círculo máximo da ilha intersecta o retângulo [minX..maxX] x [minZ..maxZ] (inclusivo). */
     public boolean intersectsBox(int minX, int minZ, int maxX, int maxZ) {
         long nx = Math.max(minX, Math.min(centerX, maxX));
         long nz = Math.max(minZ, Math.min(centerZ, maxZ));

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
+import io.github.leoncesarino.islandsofcreate.world.IslandOutline;
 import org.junit.jupiter.api.Test;
 
 class IslandSettingsTest {
@@ -23,7 +24,7 @@ class IslandSettingsTest {
         int j = 2 * h;
 
         double minEdge = (c - j) - 2.0 * s.maxRadius;
-        double maxEdge = Math.hypot(c + j, j) - 2.0 * s.minRadius;
+        double maxEdge = Math.hypot(c + j, j) - 2.0 * Math.floor(s.minRadius * IslandOutline.MIN_FACTOR);
 
         assertTrue(minEdge >= s.minGap, "mínimo borda a borda: " + minEdge);
         assertTrue(maxEdge <= s.maxGap, "máximo borda a borda: " + maxEdge);
@@ -44,7 +45,7 @@ class IslandSettingsTest {
             double edge = Math.hypot(dx, dz) - r1 - r2;
             assertTrue(edge >= s.minGap, "borda a borda " + edge);
             // O limite máximo vale no pior caso de raios; aqui só checamos o piso real.
-            assertTrue(Math.hypot(dx, dz) - 2.0 * s.minRadius <= s.maxGap);
+            assertTrue(Math.hypot(dx, dz) - 2.0 * Math.floor(s.minRadius * IslandOutline.MIN_FACTOR) <= s.maxGap);
         }
     }
 
@@ -55,7 +56,8 @@ class IslandSettingsTest {
         int h = s.jitterHalfRange;
 
         double min = (c - h) - s.spawnRadius - s.maxRadius;
-        double max = Math.hypot(c + h, h) - s.spawnRadius - s.minRadius;
+        double max = Math.hypot(c + h, h) - Math.floor(s.spawnRadius * IslandOutline.MIN_FACTOR)
+                - Math.floor(s.minRadius * IslandOutline.MIN_FACTOR);
 
         assertTrue(min >= s.minGap, "mínimo a partir da ilha inicial: " + min);
         assertTrue(max <= s.maxGap, "máximo a partir da ilha inicial: " + max);

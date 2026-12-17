@@ -105,6 +105,16 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
     End vêm do vanilla. Sobrescrever os presets vanilla depende de o NeoForge
     carregar os JSON do mod por cima dos do vanilla: confirmar no jogo.
 
+14. Formas orgânicas (revisão após teste em jogo): `IslandOutline` varia o raio do
+    contorno com a direção (entre 60% e 100% do raio nominal). O espaçamento usa
+    60% como raio real mínimo no limite máximo, então as garantias de 650 e 2000
+    continuam valendo para o contorno real.
+15. Grade girada: o reticulado é girado por um ângulo derivado da seed. Girar é
+    isometria, então as distâncias não mudam, mas o alinhamento aos eixos some.
+    Limitação: com um ilha por célula e as distâncias pedidas, a densidade ainda é
+    quase regular. Mais aleatoriedade exigiria outro método (por exemplo,
+    amostragem tipo Poisson), que é mais lento de consultar.
+
 ## Riscos
 
 - Compilar neste ambiente pode não ser possível (rede restrita).

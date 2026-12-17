@@ -8,17 +8,15 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Grade determinística de ilhas. Java puro, thread-safe.
  *
- * <p>O mundo é dividido em células quadradas de lado {@link IslandSettings#cellSize}.
- * A célula (i, j) é centrada em (i * cellSize, j * cellSize). Cada célula tem
- * exatamente uma ilha, com o centro deslocado de até {@code jitterHalfRange} em
- * cada eixo. A célula (0, 0) é sempre a ilha inicial, sem deslocamento.
+ * <p>A grade é um reticulado de células quadradas de lado {@link IslandSettings#cellSize},
+ * girado por um ângulo que depende da seed. Girar é uma isometria, então as distâncias
+ * da prova em {@link IslandSettings} continuam valendo, mas o reticulado deixa de
+ * aparecer alinhado aos eixos do mundo. Cada célula tem exatamente uma ilha, com o
+ * centro deslocado de até {@code jitterHalfRange} dentro do reticulado. A célula
+ * (0, 0) é sempre a ilha inicial, centrada na origem.
  *
  * <p>Tudo sai de uma função hash de (seed do mundo + seed offset, célula, sal), sem
- * estado mutável: a mesma entrada dá sempre a mesma ilha, em qualquer ordem de
- * chamada e em qualquer thread. O cache interno só evita recalcular.
- *
- * <p>A prova de que o espaçamento respeita os limites está no Javadoc de
- * {@link IslandSettings}.
+ * estado mutável: a mesma entrada dá sempre a mesma ilha, em qualquer ordem e thread.
  */
 public final class IslandGrid {
     private static final int CACHE_LIMIT = 2048;
@@ -31,12 +29,15 @@ public final class IslandGrid {
     private static final int SALT_VARIATION = 6;
     private static final int SALT_VILLAGE = 7;
     private static final int SALT_SHAPE = 8;
+    private static final int SALT_ANGLE = 9;
 
     private final IslandSettings settings;
     private final long seed;
     private final int[] layers;
     /** Alcance máximo de uma ilha a partir do centro da sua célula: raio + jitter. */
     private final int reach;
+    private final double cos;
+    private final double sin;
     private final ConcurrentHashMap<Long, Island> cache = new ConcurrentHashMap<>();
 
     public IslandGrid(long worldSeed, IslandSettings settings) {
@@ -44,15 +45,30 @@ public final class IslandGrid {
         this.seed = mix(mix(worldSeed) + settings.seedOffset);
         this.layers = new int[]{settings.layerLow, settings.layerMid, settings.layerHigh};
         this.reach = Math.max(settings.maxRadius, settings.spawnRadius) + settings.jitterHalfRange;
+        double angle = unit(hash(0, 0, SALT_ANGLE)) * 2.0 * Math.PI;
+        this.cos = Math.cos(angle);
+        this.sin = Math.sin(angle);
     }
 
     public IslandSettings settings() {
         return settings;
     }
 
-    /** Índice da célula que contém a coordenada de bloco (vale para x e para z). */
-    public int cellOf(int blockCoord) {
-        return Math.floorDiv(blockCoord + settings.cellSize / 2, settings.cellSize);
+    /** Índice da célula no eixo girado da grade, para a coluna (x, z). */
+    public int cellX(int x, int z) {
+        return cellIndex(latticeX(x, z));
+    }
+
+    /** Índice da célula no outro eixo girado da grade, para a coluna (x, z). */
+    public int cellZ(int x, int z) {
+        return cellIndex(latticeZ(x, z));
+    }
+
+    /** Centro sem jitter da célula, em coordenadas de mundo. */
+    public double[] cellCenterWorld(int cellX, int cellZ) {
+        double lx = (double) cellX * settings.cellSize;
+        double lz = (double) cellZ * settings.cellSize;
+        return new double[]{worldX(lx, lz), worldZ(lx, lz)};
     }
 
     /** A ilha da célula (cellX, cellZ). Toda célula tem uma. */
@@ -71,17 +87,23 @@ public final class IslandGrid {
     }
 
     /**
-     * Todas as ilhas cujo círculo intersecta o retângulo [minX..maxX] x [minZ..maxZ]
-     * (inclusivo). Para um chunk, são no máximo algumas ilhas.
+     * Todas as ilhas cujo círculo máximo intersecta o retângulo [minX..maxX] x
+     * [minZ..maxZ] (inclusivo). Para um chunk, são no máximo algumas ilhas.
      */
     public List<Island> islandsNear(int minX, int minZ, int maxX, int maxZ) {
-        int cell = settings.cellSize;
-        int firstX = Math.ceilDiv(minX - reach, cell);
-        int lastX = Math.floorDiv(maxX + reach, cell);
-        int firstZ = Math.ceilDiv(minZ - reach, cell);
-        int lastZ = Math.floorDiv(maxZ + reach, cell);
+        double[] xs = {latticeX(minX, minZ), latticeX(minX, maxZ), latticeX(maxX, minZ), latticeX(maxX, maxZ)};
+        double[] zs = {latticeZ(minX, minZ), latticeZ(minX, maxZ), latticeZ(maxX, minZ), latticeZ(maxX, maxZ)};
+        double loX = min(xs) - reach;
+        double hiX = max(xs) + reach;
+        double loZ = min(zs) - reach;
+        double hiZ = max(zs) + reach;
 
-        List<Island> result = new ArrayList<>(2);
+        int firstX = cellIndex(loX);
+        int lastX = cellIndex(hiX);
+        int firstZ = cellIndex(loZ);
+        int lastZ = cellIndex(hiZ);
+
+        List<Island> result = new ArrayList<>(4);
         for (int cx = firstX; cx <= lastX; cx++) {
             for (int cz = firstZ; cz <= lastZ; cz++) {
                 Island island = islandInCell(cx, cz);
@@ -93,7 +115,7 @@ public final class IslandGrid {
         return result;
     }
 
-    /** A ilha cujo círculo contém a coluna (x, z), ou {@code null} se for vazio. */
+    /** A ilha cujo contorno contém a coluna (x, z), ou {@code null} se for vazio. */
     public Island islandAt(int x, int z) {
         for (Island island : islandsNear(x, z, x, z)) {
             if (island.contains(x, z)) {
@@ -105,12 +127,11 @@ public final class IslandGrid {
 
     /**
      * A ilha com o centro mais próximo da coluna (x, z). Procura nas 3x3 células ao
-     * redor, o que basta: o centro mais próximo fica a no máximo cerca de
-     * {@code cellSize * 0,71 + jitter} blocos, e células duas à frente ficam bem mais longe.
+     * redor no reticulado girado, o que basta com jitter menor que meia célula.
      */
     public Island nearestIsland(int x, int z) {
-        int baseX = cellOf(x);
-        int baseZ = cellOf(z);
+        int baseX = cellX(x, z);
+        int baseZ = cellZ(x, z);
         Island best = null;
         long bestDistance = Long.MAX_VALUE;
         for (int cx = baseX - 1; cx <= baseX + 1; cx++) {
@@ -126,6 +147,44 @@ public final class IslandGrid {
         return best;
     }
 
+    private int cellIndex(double lattice) {
+        return (int) Math.floor((lattice + settings.cellSize / 2.0) / settings.cellSize);
+    }
+
+    /** Coordenadas do mundo girado para o reticulado (rotação de -angle). */
+    private double latticeX(double x, double z) {
+        return x * cos + z * sin;
+    }
+
+    private double latticeZ(double x, double z) {
+        return -x * sin + z * cos;
+    }
+
+    /** Do reticulado de volta para o mundo (rotação de +angle). */
+    private double worldX(double lx, double lz) {
+        return lx * cos - lz * sin;
+    }
+
+    private double worldZ(double lx, double lz) {
+        return lx * sin + lz * cos;
+    }
+
+    private static double min(double[] values) {
+        double m = values[0];
+        for (double v : values) {
+            m = Math.min(m, v);
+        }
+        return m;
+    }
+
+    private static double max(double[] values) {
+        double m = values[0];
+        for (double v : values) {
+            m = Math.max(m, v);
+        }
+        return m;
+    }
+
     private Island createIsland(int cx, int cz) {
         if (cx == 0 && cz == 0) {
             int top = IslandSettings.SPAWN_TOP_Y;
@@ -138,8 +197,10 @@ public final class IslandGrid {
         int jitter = settings.jitterHalfRange;
         int offsetX = bounded(hash(cx, cz, SALT_OFFSET_X), 2 * jitter + 1) - jitter;
         int offsetZ = bounded(hash(cx, cz, SALT_OFFSET_Z), 2 * jitter + 1) - jitter;
-        int centerX = cx * settings.cellSize + offsetX;
-        int centerZ = cz * settings.cellSize + offsetZ;
+        double lx = (double) cx * settings.cellSize + offsetX;
+        double lz = (double) cz * settings.cellSize + offsetZ;
+        int centerX = (int) Math.round(worldX(lx, lz));
+        int centerZ = (int) Math.round(worldZ(lx, lz));
 
         int radius = settings.minRadius
                 + bounded(hash(cx, cz, SALT_RADIUS), settings.maxRadius - settings.minRadius + 1);

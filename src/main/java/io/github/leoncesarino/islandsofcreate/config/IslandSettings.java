@@ -1,5 +1,6 @@
 package io.github.leoncesarino.islandsofcreate.config;
 
+import io.github.leoncesarino.islandsofcreate.world.IslandOutline;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -159,7 +160,8 @@ public final class IslandSettings {
         int cellSize = 0;
         int jitter = 0;
         if (errors.isEmpty()) {
-            int[] layout = computeLayout(minGap, maxGap, minRadius, maxRadius);
+            int effectiveMin = (int) Math.floor(minRadius * IslandOutline.MIN_FACTOR);
+            int[] layout = computeLayout(minGap, maxGap, effectiveMin, maxRadius);
             if (layout == null) {
                 errors.add("impossível garantir as distâncias: com raios " + minRadius + ".." + maxRadius
                         + ", a distância máxima (" + maxGap + ") precisa ser pelo menos a mínima ("
@@ -168,7 +170,7 @@ public final class IslandSettings {
                 cellSize = layout[0];
                 jitter = layout[1];
                 String spawnError = checkSpawn(cellSize, jitter, minGap, maxGap,
-                        minRadius, maxRadius, spawnRadius);
+                        effectiveMin, maxRadius, spawnRadius);
                 if (spawnError != null) {
                     errors.add(spawnError);
                 }
@@ -224,7 +226,8 @@ public final class IslandSettings {
                     + ") grande demais: ilhas vizinhas ficariam a menos de " + minGap
                     + " blocos dela";
         }
-        long t = (long) maxGap - SAFETY_MARGIN + spawnRadius + minRadius;
+        long spawnEffective = (long) Math.floor(spawnRadius * IslandOutline.MIN_FACTOR);
+        long t = (long) maxGap - SAFETY_MARGIN + spawnEffective + minRadius;
         long cx = (long) cell + h;
         if (cx * cx + (long) h * h > t * t) {
             return "raio da ilha inicial (" + spawnRadius
