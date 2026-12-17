@@ -5,11 +5,11 @@ package io.github.leoncesarino.islandsofcreate.world;
  *
  * <p>O {@link #radius()} é o raio máximo (círculo que contém a ilha inteira). O
  * contorno real é irregular e fica entre {@link IslandOutline#MIN_FACTOR} e 1 desse
- * raio, conforme a direção. A grade de espaçamento usa o raio máximo para o limite
- * mínimo e {@code MIN_FACTOR * radius} para o limite máximo.
+ * raio, conforme a direção. A distribuição de ilhas usa o raio máximo para garantir
+ * a distância mínima entre bordas.
  *
- * @param cellX      índice da célula da grade no eixo girado da grade
- * @param cellZ      índice da célula da grade no outro eixo
+ * @param cellX      índice da célula em x onde a ilha foi sorteada
+ * @param cellZ      índice da célula em z onde a ilha foi sorteada
  * @param centerX    x do centro da ilha (mundo)
  * @param centerZ    z do centro da ilha (mundo)
  * @param radius     raio máximo (contorno nunca passa dele), em blocos

@@ -20,43 +20,26 @@ Mod id: `islands_of_create`
 | 8 | Compatibilidade e desempenho | Create Aeronautics / Sable, cache por região |
 | 9 | Documentação e entrega | README completo, limitações conhecidas |
 
-## Espaçamento entre ilhas
+## Espaçamento entre ilhas (versão atual)
 
-Grade de células de lado `C`. O centro de cada ilha é deslocado de `[-h, h]` em
-x e em z em relação ao centro da célula. Exatamente uma ilha por célula. Para
-duas células vizinhas na ortogonal, a diferença dos deslocamentos fica em
-`[-J, J]`, com `J = 2h`:
+Distribuição por amostragem com prioridade (tipo Poisson), por célula de lado
+`S = max(256, maxGap / 2)`:
 
-- `dx` entre centros fica em `[C - J, C + J]` e `dz` em `[-J, J]`
-- distância mínima entre centros: `C - J`
-- distância máxima entre centros: `sqrt((C + J)^2 + J^2)` (o deslocamento
-  perpendicular conta, por isso não basta `C + J`)
+- Cada célula tem um candidato com posição, raio e prioridade vindos da seed.
+- Um candidato é aceito só se nenhum candidato em conflito tiver prioridade maior.
+  Dois candidatos estão em conflito se a distância de borda a borda seria menor que
+  `minGap + 20 + raio1 + raio2`.
+- Garantia: duas ilhas aceitas nunca estão em conflito, então a distância mínima entre
+  bordas é `minGap + 20` ou mais. Medido: menor borda-a-borda de 673 blocos (com
+  `minGap` = 650).
+- Sem garantia de distância máxima. Medido (seeds 1, 42, 12345): vizinho mais
+  próximo em média 1150 a 1200 blocos, máximo de 1800 a 2400. `maxGap` define a
+  densidade média.
+- A ilha inicial fica em (0, 0) com prioridade máxima.
 
-Com raios em `[rMin, rMax]` e margem de segurança `m = 20`, definimos
-`a = minGap + 2*rMax + m` e `b = maxGap + 2*rMin - m`. Escolhe-se `C = a + J`
-e o maior `J` par com `(a + 2J)^2 + J^2 <= b^2`. Existe solução se `b >= a`.
-
-Com os valores padrão (650 a 2000, raios 60 a 200): `a = 1070`, `b = 2100`,
-`C = 1556`, `h = 243` (`J = 486`).
-
-- Mínimo borda a borda: `1556 - 486 - 400 = 670 >= 650`
-- Máximo borda a borda: `sqrt(2042^2 + 486^2) - 120 = 1979 <= 2000`
-- Ilha inicial (centro fixo em 0,0, raio 125, sem jitter): mínimo
-  `(1556 - 243) - 125 - 200 = 988`, máximo
-  `sqrt(1799^2 + 243^2) - 125 - 60 = 1630`
-- Diagonais ficam mais afastadas que as ortogonais, então só as vizinhas
-  ortogonais precisam respeitar o limite máximo.
-- A distância é calculada no plano horizontal (conservador em relação às
-  camadas de altura).
-- A forma de cada ilha nunca pode passar do raio nominal na horizontal; a
-  margem `m` cobre apenas imprecisões de arredondamento.
-
-A configuração deriva `C` e `h` das distâncias mínima e máxima e recusa
-combinações que violem essas garantias (`IslandSettings`, com testes).
-
-> Correção: a primeira versão deste plano usava `C = 1600` e `J = 500` com
-> `C + J` como distância máxima, ignorando o deslocamento perpendicular. No
-> pior caso isso dava cerca de 2038 blocos entre bordas, acima do limite.
+Histórico: a versão com grade e uma ilha por célula garantia o máximo de 2000,
+mas a distribuição ficava visivelmente em grade, mesmo girada. Essa versão foi
+trocada a pedido, aceitando o máximo não garantido.
 
 ## Decisões de design
 
@@ -109,11 +92,8 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
     contorno com a direção (entre 60% e 100% do raio nominal). O espaçamento usa
     60% como raio real mínimo no limite máximo, então as garantias de 650 e 2000
     continuam valendo para o contorno real.
-15. Grade girada: o reticulado é girado por um ângulo derivado da seed. Girar é
-    isometria, então as distâncias não mudam, mas o alinhamento aos eixos some.
-    Limitação: com um ilha por célula e as distâncias pedidas, a densidade ainda é
-    quase regular. Mais aleatoriedade exigiria outro método (por exemplo,
-    amostragem tipo Poisson), que é mais lento de consultar.
+15. A grade girada foi substituída pela amostragem por prioridade (ver acima).
+    A grade deixava a distribuição visivelmente regular, mesmo com a rotação.
 
 ## Riscos
 

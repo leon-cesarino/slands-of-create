@@ -33,9 +33,9 @@ public final class IslandsConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
-        builder.comment("Distância entre ilhas vizinhas, medida de borda a borda (em blocos).",
-                        "O mod calcula a grade para garantir esses limites; combinações impossíveis",
-                        "são recusadas e o mod volta aos valores padrão (veja o log).")
+        builder.comment("Distância entre ilhas, medida de borda a borda (em blocos).",
+                        "O mínimo é garantido. O máximo é a densidade média: ilhas podem ficar",
+                        "mais distantes que ele, porque a distribuição é irregular.")
                 .push("spacing");
         MIN_GAP = builder.comment("Distância mínima entre ilhas vizinhas.")
                 .defineInRange("minDistance", 650, 0, 4000);

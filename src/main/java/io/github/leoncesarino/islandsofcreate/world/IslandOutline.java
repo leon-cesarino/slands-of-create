@@ -8,8 +8,8 @@ package io.github.leoncesarino.islandsofcreate.world;
  * Assim a forma fica orgânica (lóbulos, reentrâncias, saliências), como as ilhas
  * de Aether e The End, sem sair do círculo que garante o espaçamento.
  *
- * <p>Para o espaçamento, o pior caso usa {@code MIN_FACTOR * raio} como raio real
- * mínimo (ver {@link IslandSettings}).
+ * <p>A distância mínima entre ilhas usa o raio máximo, então vale para qualquer
+ * contorno. A distância máxima não é garantida (ver {@link IslandGrid}).
  */
 public final class IslandOutline {
     /** Menor fração do raio nominal que o contorno pode ter, em qualquer direção. */
