@@ -14,7 +14,7 @@ Mod id: `islands_of_create`
 | 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
 | 3 | Grade de ilhas | `Island` e `IslandGrid` puros e determinísticos, com testes JUnit |
 | 4 | Biome source | `IslandBiomeSource`: biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
-| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; relevo via `IslandShape`; superfície, minérios. Etapas: 1 relevo (feita), 2 esqueleto/pedra (feita), 3 superfície (feita), 4 vazio e alturas (esta), 5 spawn e entrega |
+| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; relevo via `IslandShape`; superfície, minérios. Etapas: 1 relevo (feita), 2 esqueleto/pedra (feita), 3 superfície (feita), 4 vazio e alturas (feita), 5 spawn (feita) |
 | 6 | Tipos de mundo | Ativação em "Padrão", "Amplificado" e "Biomas Grandes" |
 | 7 | Estruturas | Só sobre ilhas; vilas no centro das ilhas grandes |
 | 8 | Compatibilidade e desempenho | Create Aeronautics / Sable, cache por região |
@@ -90,6 +90,12 @@ combinações que violem essas garantias (`IslandSettings`, com testes).
 11. Minérios vêm das features vanilla do bioma (que só substituem pedra), então
     ficam dentro das ilhas sem código novo. Mas as features do bioma também podem
     gerar lagos e água: isso é resolvido na etapa 4 (vazio e alturas).
+
+12. Estado após a Parte 5: o gerador existe e tem relevo, superfície, cavernas,
+    vazio sem água/lava/bedrock e alturas de heightmap. Ainda NÃO aparece no menu
+    de criação de mundo: falta o preset (Parte 6). O X/Z do spawn vem da busca de
+    bioma do Minecraft, que pode não cair na ilha inicial; verificar no jogo e, se
+    preciso, tratar `LevelEvent.CreateSpawnPosition`.
 
 ## Riscos
 

@@ -171,6 +171,18 @@ class IslandShapeTest {
     }
 
     @Test
+    void spawnSurfaceIsNearTheConfiguredTop() {
+        for (long seed : new long[]{1L, 42L, 999L, -5L}) {
+            IslandGrid grid = new IslandGrid(seed, IslandSettings.DEFAULTS);
+            Island spawn = grid.islandInCell(0, 0);
+            int height = IslandShape.surfaceHeight(spawn, 0, 0, -64);
+            int amp = IslandShape.hillAmplitude(spawn);
+            assertTrue(Math.abs(height - (IslandSettings.SPAWN_TOP_Y + 1)) <= amp + 1,
+                    "spawn fora da faixa: " + height + " (seed " + seed + ")");
+        }
+    }
+
+    @Test
     void worksWithRealGridIslands() {
         IslandGrid grid = new IslandGrid(31L, IslandSettings.DEFAULTS);
         Island spawn = grid.islandInCell(0, 0);

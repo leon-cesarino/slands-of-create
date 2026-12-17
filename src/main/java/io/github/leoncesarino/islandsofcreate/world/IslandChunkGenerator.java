@@ -2,6 +2,7 @@ package io.github.leoncesarino.islandsofcreate.world;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.leoncesarino.islandsofcreate.config.IslandSettings;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -167,6 +168,16 @@ public class IslandChunkGenerator extends NoiseBasedChunkGenerator {
             }
         }
         return new NoiseColumn(minY, column);
+    }
+
+    /**
+     * Altura de spawn: o topo da ilha inicial. Não sabemos aqui o relevo exato do
+     * centro (depende da seed); o heightmap corrige a posição do jogador quando os
+     * chunks carregam.
+     */
+    @Override
+    public int getSpawnHeight(LevelHeightAccessor level) {
+        return IslandSettings.SPAWN_TOP_Y + 1;
     }
 
     /** Sem carvers vanilla: as cavernas já vêm do {@link IslandShape}. */
