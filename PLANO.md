@@ -14,7 +14,7 @@ Mod id: `islands_of_create`
 | 2 | Configuração (TOML) | `ModConfigSpec` + `IslandSettings` com validação cruzada e testes |
 | 3 | Grade de ilhas | `Island` e `IslandGrid` puros e determinísticos, com testes JUnit |
 | 4 | Biome source | `IslandBiomeSource`: biomas de terra por temperatura/umidade; `minecraft:the_void` no vazio |
-| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; máscara de altura por coluna, pedra/terra/grama, cones, cavernas, minérios |
+| 5 | Chunk generator | Subclasse de `NoiseBasedChunkGenerator`; relevo via `IslandShape`; superfície, minérios. Etapas: 1 relevo (feita), 2 esqueleto/pedra (esta), 3 superfície e minérios, 4 vazio e alturas, 5 spawn e entrega |
 | 6 | Tipos de mundo | Ativação em "Padrão", "Amplificado" e "Biomas Grandes" |
 | 7 | Estruturas | Só sobre ilhas; vilas no centro das ilhas grandes |
 | 8 | Compatibilidade e desempenho | Create Aeronautics / Sable, cache por região |

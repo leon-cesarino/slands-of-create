@@ -3,6 +3,7 @@ package io.github.leoncesarino.islandsofcreate;
 import com.mojang.logging.LogUtils;
 import io.github.leoncesarino.islandsofcreate.config.IslandsConfig;
 import io.github.leoncesarino.islandsofcreate.registry.ModBiomeSources;
+import io.github.leoncesarino.islandsofcreate.registry.ModChunkGenerators;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -24,6 +25,7 @@ public class IslandsOfCreate {
         modEventBus.addListener(IslandsConfig::onLoading);
         modEventBus.addListener(IslandsConfig::onReloading);
         ModBiomeSources.BIOME_SOURCES.register(modEventBus);
+        ModChunkGenerators.CHUNK_GENERATORS.register(modEventBus);
         LOGGER.info("Islands of Create carregado");
     }
 }
