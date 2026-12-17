@@ -38,7 +38,7 @@ public final class IslandsConfig {
                         "mais distantes que ele, porque a distribuição é irregular.")
                 .push("spacing");
         MIN_GAP = builder.comment("Distância mínima entre ilhas vizinhas.")
-                .defineInRange("minDistance", 650, 0, 4000);
+                .defineInRange("minDistance", 350, 0, 4000);
         MAX_GAP = builder.comment("Distância máxima entre ilhas vizinhas.")
                 .defineInRange("maxDistance", 2000, 100, 8000);
         builder.pop();
@@ -46,9 +46,9 @@ public final class IslandsConfig {
         builder.comment("Tamanho das ilhas comuns (a ilha inicial é configurada à parte).")
                 .push("islands");
         MIN_RADIUS = builder.comment("Raio mínimo, em blocos.")
-                .defineInRange("minRadius", 60, 10, 500);
+                .defineInRange("minRadius", 100, 10, 500);
         MAX_RADIUS = builder.comment("Raio máximo, em blocos.")
-                .defineInRange("maxRadius", 200, 10, 500);
+                .defineInRange("maxRadius", 300, 10, 500);
         MIN_THICKNESS = builder.comment("Espessura mínima, em blocos.")
                 .defineInRange("minThickness", 20, 5, 200);
         MAX_THICKNESS = builder.comment("Espessura máxima, em blocos.")

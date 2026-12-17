@@ -30,7 +30,7 @@ public final class IslandSettings {
     public static final int VILLAGE_MIN_RADIUS = 100;
 
     public static final IslandSettings DEFAULTS =
-            create(650, 2000, 60, 200, 20, 45, -50, 20, 150, 8, 125, 0.5, 0L);
+            create(350, 2000, 100, 300, 20, 45, -50, 20, 150, 8, 125, 0.5, 0L);
 
     public final int minGap;
     public final int maxGap;

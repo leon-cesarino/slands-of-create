@@ -39,10 +39,10 @@ class IslandGridTest {
         assertEquals(PINNED_B, list.get(1));
     }
 
-    private static final Island PINNED_A = new Island(-3, -3, -2761, -2005, 104, 39, 43, 4, 1, false, false,
+    private static final Island PINNED_A = new Island(-3, -4, -2524, -3162, 224, 31, 169, 138, 2, false, true,
+            -1887030427929808710L);
+    private static final Island PINNED_B = new Island(-3, -3, -2761, -2005, 291, 39, 43, 4, 1, false, false,
             -5460463197154633895L);
-    private static final Island PINNED_B = new Island(-3, -1, -2613, -893, 96, 40, 176, 136, 2, false, false,
-            -5062436022319610583L);
 
     @Test
     void sameSeedGivesSameIslandsInAnyOrder() {
@@ -296,8 +296,8 @@ class IslandGridTest {
 
     @Test
     void villagesFollowFrequencyAndSizeRules() {
-        IslandSettings none = IslandSettings.create(650, 2000, 60, 200, 20, 45, -50, 20, 150, 8, 125, 0.0, 0L);
-        IslandSettings all = IslandSettings.create(650, 2000, 60, 200, 20, 45, -50, 20, 150, 8, 125, 1.0, 0L);
+        IslandSettings none = IslandSettings.create(350, 2000, 100, 300, 20, 45, -50, 20, 150, 8, 125, 0.0, 0L);
+        IslandSettings all = IslandSettings.create(350, 2000, 100, 300, 20, 45, -50, 20, 150, 8, 125, 1.0, 0L);
         IslandSettings half = IslandSettings.DEFAULTS;
 
         IslandGrid noneGrid = new IslandGrid(5L, none);

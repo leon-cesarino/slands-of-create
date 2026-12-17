@@ -30,8 +30,12 @@ Distribuição por amostragem com prioridade (tipo Poisson), por célula de lado
   Dois candidatos estão em conflito se a distância de borda a borda seria menor que
   `minGap + 20 + raio1 + raio2`.
 - Garantia: duas ilhas aceitas nunca estão em conflito, então a distância mínima entre
-  bordas é `minGap + 20` ou mais. Medido: menor borda-a-borda de 673 blocos (com
-  `minGap` = 650).
+  bordas é `minGap + 20` ou mais. Padrão atual: `minGap` = 350, raios 100 a 300.
+  Medido (seeds 1, 42, 12345): menor borda-a-borda de 380 blocos, vizinho médio
+  em torno de 1030 blocos entre centros, raio médio de 195.
+  A distância mínima foi reduzida de 650 para 350 e os raios aumentados
+  (60–200 para 100–300) por escolha do usuário, após teste em jogo: ilhas pequenas
+  e muito espaçadas.
 - Sem garantia de distância máxima. Medido (seeds 1, 42, 12345): vizinho mais
   próximo em média 1150 a 1200 blocos, máximo de 1800 a 2400. `maxGap` define a
   densidade média.
@@ -90,8 +94,9 @@ trocada a pedido, aceitando o máximo não garantido.
 
 14. Formas orgânicas (revisão após teste em jogo): `IslandOutline` varia o raio do
     contorno com a direção (entre 60% e 100% do raio nominal). O espaçamento usa
-    60% como raio real mínimo no limite máximo, então as garantias de 650 e 2000
-    continuam valendo para o contorno real.
+    60% como raio real mínimo no limite máximo, então a garantia de distância
+    mínima continua valendo para o contorno real. A garantia de 2000 como máximo
+    foi abandonada (ver item 15).
 15. A grade girada foi substituída pela amostragem por prioridade (ver acima).
     A grade deixava a distribuição visivelmente regular, mesmo com a rotação.
 
